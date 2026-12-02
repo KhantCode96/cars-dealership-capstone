@@ -1,0 +1,43 @@
+name: Capstone CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python dependencies
+        run: python -m pip install -r server/requirements.txt -r server/djangoapp/microservices/requirements.txt
+      - name: Check Python syntax and Django configuration
+        run: |
+          python -m compileall -q server/djangoapp server/djangoproj
+          python server/manage.py check
+          python server/manage.py makemigrations --check --dry-run
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Node.js service
+        run: node --check server/database/app.js
+      - name: Install frontend dependencies
+        working-directory: server/frontend
+        run: npm ci
+      - name: Build the React application
+        working-directory: server/frontend
+        run: npm run build
+      - name: Run Django application tests
+        run: python server/manage.py test djangoapp
+      - name: Build the deployment image
+        run: docker build -t cars-dealership-capstone .

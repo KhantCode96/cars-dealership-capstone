@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cars-dealership-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cars-dealership
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cars-dealership
+  template:
+    metadata:
+      labels:
+        app: cars-dealership
+    spec:
+      containers:
+        - name: web
+          image: cars-dealership-capstone:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DJANGO_ALLOWED_HOSTS
+              value: dealership.example.org
+            - name: SQLITE_PATH
+              value: /data/db.sqlite3
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cars-dealership-config
+                  key: DJANGO_SECRET_KEY
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+          volumeMounts:
+            - name: database
+              mountPath: /data
+      volumes:
+        - name: database
+          persistentVolumeClaim:
+            claimName: cars-dealership-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cars-dealership
+spec:
+  selector:
+    app: cars-dealership
+  ports:
+    - port: 80
+      targetPort: 8080

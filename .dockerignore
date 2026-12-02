@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/build
+**/__pycache__
+**/*.sqlite3
+**/.env
+.packages
+.evidence
+server/static
